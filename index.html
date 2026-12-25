@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数学易错题综合闪卡</title>
+    <style>
+        :root {
+            --color-bushu: #4A90E2;   /* 补数 - 蓝色 */
+            --color-couzheng: #50C878; /* 凑整 - 绿色 */
+            --color-fangkuang: #FF9F43; /* 方框 - 橙色 */
+            --bg-color: #f4f7f6;
+            --text-color: #2d3436;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-color);
+        }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { margin: 0 0 10px 0; }
+        
+        .btn-shuffle {
+            background-color: #2d3436; color: white; border: none;
+            padding: 10px 25px; font-size: 16px; border-radius: 25px;
+            cursor: pointer; transition: background 0.3s, transform 0.1s; font-weight: bold;
+        }
+        .btn-shuffle:hover { background-color: #636e72; }
+        .btn-shuffle:active { transform: scale(0.95); }
+
+        .category-section { max-width: 1200px; margin: 0 auto 40px; }
+        .category-title {
+            font-size: 22px; font-weight: bold; margin-bottom: 20px;
+            padding-left: 15px; border-left: 6px solid; display: flex; align-items: center;
+        }
+
+        #section-mixed .category-title { border-color: #e84393; color: #e84393; }
+        #section-bushu .category-title { border-color: var(--color-bushu); color: var(--color-bushu); }
+        #section-couzheng .category-title { border-color: var(--color-couzheng); color: var(--color-couzheng); }
+        #section-fangkuang .category-title { border-color: var(--color-fangkuang); color: var(--color-fangkuang); }
+
+        .flashcard-container {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px;
+        }
+
+        .flip-card { background-color: transparent; height: 150px; perspective: 1000px; cursor: pointer; }
+        .flip-card-inner {
+            position: relative; width: 100%; height: 100%; text-align: center;
+            transition: transform 0.6s; transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+
+        .flip-card-front, .flip-card-back {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            border-radius: 12px; display: flex; flex-direction: column; justify-content: center;
+            align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); padding: 15px; box-sizing: border-box;
+        }
+
+        .flip-card-front { background-color: white; border: 2px solid #dfe6e9; }
+        .flip-card-front .question { font-size: 24px; font-weight: bold; margin-top: 10px; }
+        .flip-card-front .hint { position: absolute; bottom: 10px; font-size: 12px; color: #b2bec3; }
+
+        .type-tag {
+            position: absolute; top: 0; left: 0; padding: 4px 10px; font-size: 12px;
+            color: white; border-radius: 12px 0 12px 0; font-weight: normal;
+        }
+        .tag-bushu { background-color: var(--color-bushu); }
+        .tag-couzheng { background-color: var(--color-couzheng); }
+        .tag-fangkuang { background-color: var(--color-fangkuang); }
+
+        .flip-card-back { color: white; transform: rotateY(180deg); }
+        .bg-bushu { background-color: var(--color-bushu); }
+        .bg-couzheng { background-color: var(--color-couzheng); }
+        .bg-fangkuang { background-color: var(--color-fangkuang); }
+
+        .flip-card-back .answer-label { font-size: 14px; opacity: 0.8; margin-bottom: 5px; }
+        .flip-card-back .answer { font-size: 32px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🔥 数学易错题综合闪卡</h1>
+        <p>专门针对易错点，点击下方按钮随机打乱题目，点击卡片翻转查看答案</p>
+        <button class="btn-shuffle" onclick="shuffleAndRenderAll()">🔄 重新洗牌</button>
+    </div>
+
+    <div class="category-section" id="section-mixed">
+        <div class="category-title">🌪️ 全题型混合大乱斗</div>
+        <div class="flashcard-container" id="deck-mixed"></div>
+    </div>
+
+    <div class="category-section" id="section-bushu">
+        <div class="category-title">1. 补数练习 (易错：高位凑9，末位凑10)</div>
+        <div class="flashcard-container" id="deck-bushu"></div>
+    </div>
+
+    <div class="category-section" id="section-couzheng">
+        <div class="category-title">2. 凑整练习 (易错：多加要减，多减要加)</div>
+        <div class="flashcard-container" id="deck-couzheng"></div>
+    </div>
+
+    <div class="category-section" id="section-fangkuang">
+        <div class="category-title">3. 方框填数 (易错：看错加减号，退位减法)</div>
+        <div class="flashcard-container" id="deck-fangkuang"></div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 全新扩充：易错题库数据
+        // ==========================================
+
+        // 1. 补数练习 (包含末位是0、高位是0等容易算错的补数)
+        const dataBushu = [
+            { q: "108 和 892", a: "✓", type: "bushu" }, 
+            { q: "390 和 610", a: "✓", type: "bushu" }, 
+            { q: "45 和 65", a: "✓", type: "bushu" }, 
+            { q: "701 和 299", a: "✓", type: "bushu" }, 
+            { q: "88 和 22", a: "✓", type: "bushu" }, 
+            { q: "504 和 496", a: "✓", type: "bushu" },
+            { q: "14 和 96", a: "× 33", type: "bushu" }, 
+            { q: "52 和 38", a: "× 48", type: "bushu" },
+            { q: "19 和 81", a: "× 71", type: "bushu" }, 
+            { q: "71 和 19", a: "× 29", type: "bushu" }
+        ];
+
+        // 2. 凑整练习 (包含连续进位、连续退位、接近整百的巧算陷阱)
+        const dataCouzheng = [
+            { q: "199 + 74", a: "273", type: "couzheng" }, // 陷阱：多加了1要减
+            { q: "784 - 297", a: "487", type: "couzheng" }, // 陷阱：多减了3要加
+            { q: "347 + 102", a: "449", type: "couzheng" }, 
+            { q: "1272 - 995", a: "277", type: "couzheng" }, // 陷阱：多减了5要加
+            { q: "506 - 397", a: "109", type: "couzheng" }, 
+            { q: "467 + 997", a: "1464", type: "couzheng" },
+            { q: "438 + 96", a: "534", type: "couzheng" }, 
+            { q: "842 - 195", a: "647", type: "couzheng" },
+            { q: "275 + 66", a: "341", type: "couzheng" }, 
+            { q: "654 + 88", a: "742", type: "couzheng" }
+        ];
+
+        // 3. 方框填数练习 (包含减法求被减数、减法求减数等易混淆题型)
+        const dataFangkuang = [
+            { q: "□ - 47 = 53", a: "100", type: "fangkuang" }, // 陷阱：容易算成53-47
+            { q: "100 - □ = 47", a: "53", type: "fangkuang" }, // 陷阱：容易和上一题搞混
+            { q: "346 + □ = 1000", a: "654", type: "fangkuang" }, 
+            { q: "□ + 59 = 100", a: "41", type: "fangkuang" },
+            { q: "454 + □ = 1000", a: "546", type: "fangkuang" }, 
+            { q: "□ + 827 = 1000", a: "173", type: "fangkuang" },
+            { q: "79 + □ = 100", a: "21", type: "fangkuang" }, 
+            { q: "□ + 678 = 1000", a: "322", type: "fangkuang" },
+            { q: "1000 - □ = 258", a: "742", type: "fangkuang" },
+            { q: "□ - 125 = 875", a: "1000", type: "fangkuang" }
+        ];
+
+        // 合并所有题目用于混合练习
+        const dataMixed = [...dataBushu, ...dataCouzheng, ...dataFangkuang];
+
+        // 数组随机打乱函数
+        function shuffleArray(array) {
+            let arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // 渲染卡片函数
+        function renderCards(containerId, dataArray, showTag = false) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = ''; // 清空容器
+            
+            dataArray.forEach(item => {
+                const tagHtml = showTag ? `<div class="type-tag tag-${item.type}">${item.type === 'bushu' ? '补数' : item.type === 'couzheng' ? '凑整' : '方框'}</div>` : '';
+                
+                const cardHTML = `
+                    <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner">
+                            <div class="flip-card-front">
+                                ${tagHtml}
+                                <div class="question">${item.q}</div>
+                                <div class="hint">点击翻转</div>
+                            </div>
+                            <div class="flip-card-back bg-${item.type}">
+                                <div class="answer-label">正确答案</div>
+                                <div class="answer">${item.a}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHTML;
+            });
+        }
+
+        // 渲染所有区域
+        function shuffleAndRenderAll() {
+            renderCards('deck-mixed', shuffleArray(dataMixed), true); // 混合区显示标签
+            renderCards('deck-bushu', shuffleArray(dataBushu));
+            renderCards('deck-couzheng', shuffleArray(dataCouzheng));
+            renderCards('deck-fangkuang', shuffleArray(dataFangkuang));
+        }
+
+        // 页面加载时初始化
+        window.onload = shuffleAndRenderAll;
+    </script>
+</body>
+</html>
